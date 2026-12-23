@@ -15,6 +15,7 @@ adb shell am start -W -n $P/.MainActivity; sleep 4; shot 1-empty
 adb shell pidof $P || fail "앱이 켜지지 않음"
 svc drive; sleep 3
 adb emu geo fix 127.0276 37.4979; sleep 4; adb emu geo fix 127.0277 37.4980; sleep 4; shot 2-drive
+adb shell cmd location set-location-enabled false # 지하: GPS 끊김
 adb emu sensor set pressure 1014.08; sleep 8
 svc park; sleep 5; shot 3-hold
 prefs | grep -q '"time"' && fail "20초가 되기 전에 저장됨"
@@ -39,6 +40,14 @@ PY
 adb push /tmp/p.xml /data/local/tmp/p.xml
 adb shell "cat /data/local/tmp/p.xml > /data/data/$P/shared_prefs/parking.xml"
 adb shell am start -W -n $P/.MainActivity; sleep 3; shot 5-path
+layout() { # 화면의 글자와 위치를 로그로 남긴다
+  adb shell uiautomator dump /sdcard/u.xml >/dev/null; adb shell cat /sdcard/u.xml > /tmp/u.xml
+  echo "== $1"; python3 -c "
+import re
+for n in re.findall(r'<node [^>]*>',open('/tmp/u.xml').read()):
+    g=lambda k:re.search(k+r'=\"([^\"]*)\"',n)[1]
+    if g(' text') or g('class').endswith('.View'): print(g('bounds'),g(' text') or g('class'))"; }
+layout path
 tap() { adb shell uiautomator dump /sdcard/u.xml >/dev/null; adb shell cat /sdcard/u.xml > /tmp/u.xml
   python3 - "$1" <<'PY'
 import re,sys,subprocess
@@ -50,8 +59,8 @@ sys.exit('버튼 없음: '+sys.argv[1])
 PY
 }
 tap "내 차 찾으러 가기" || fail "찾기 버튼"
-sleep 2; shot 6-ask; tap "출발" || tap "출발" || fail "출발 버튼"
-sleep 3; shot 7-find
-adb shell input swipe 540 1900 540 300 300; sleep 2; shot 8-setup
+sleep 2; shot 6-ask; layout ask; tap "출발" || tap "출발" || fail "출발 버튼"
+sleep 3; shot 7-find; layout find
+adb shell input swipe 540 1900 540 300 300; sleep 2; shot 8-setup; layout setup
 adb logcat -d -b crash | grep -q "$P" && fail "앱이 멈춤"
 echo "모두 통과"

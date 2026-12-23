@@ -28,12 +28,18 @@ public class FloorView extends View {
         while (top - bottom > 4) { if (f < 0) top--; else bottom++; }
         int n = top - bottom + 1;
         float sky = 34 * u, row = (h - sky) / n;
-        p.setColor(0xFFFFE08A);
-        c.drawCircle(w - 40 * u, 24 * u, 14 * u, p);
-        p.setColor(Color.WHITE);
-        c.drawCircle(46 * u, 22 * u, 10 * u, p);
-        c.drawCircle(60 * u, 18 * u, 13 * u, p);
-        c.drawCircle(75 * u, 23 * u, 9 * u, p);
+        if (top < 0) { // 위층이 더 있다는 표시
+            c.drawColor(0xFFFFE0D2);
+            p.setColor(Ui.SOFT);
+            for (int k = -1; k <= 1; k++) c.drawCircle(w / 2 + k * 12 * u, sky / 2, 3 * u, p);
+        } else {
+            p.setColor(0xFFFFE08A);
+            c.drawCircle(w - 40 * u, 24 * u, 14 * u, p);
+            p.setColor(Color.WHITE);
+            c.drawCircle(46 * u, 22 * u, 10 * u, p);
+            c.drawCircle(60 * u, 18 * u, 13 * u, p);
+            c.drawCircle(75 * u, 23 * u, 9 * u, p);
+        }
         for (int i = 0; i < n; i++) {
             int level = top - i;
             float y = sky + i * row;

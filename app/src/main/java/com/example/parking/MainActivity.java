@@ -59,6 +59,8 @@ public class MainActivity extends Activity implements SensorEventListener {
         scroll.setClipToPadding(false);
         LinearLayout root = Ui.box(this, LinearLayout.VERTICAL);
         scroll.addView(root);
+        // 안드로이드 14 이하는 시스템이 여백을 처리해 아래 함수가 불리지 않으므로 기본값을 먼저 준다
+        scroll.setPadding(dp(16), dp(12), dp(16), dp(20));
         scroll.setOnApplyWindowInsetsListener((v, in) -> {
             android.graphics.Insets s = Build.VERSION.SDK_INT >= 30
                     ? in.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout()) : in.getSystemWindowInsets();
@@ -151,9 +153,10 @@ public class MainActivity extends Activity implements SensorEventListener {
         boolean has = p.contains("time"), known = p.contains("floor");
         floors.set(has && known ? p.getInt("floor", 0) : null);
         floorText.setText(!has ? "아직 비어 있어요" : known ? Logic.label(p.getInt("floor", 0)) : "몇 층인가요?");
-        timeText.setText(!has ? "차에서 내리면 저장할게요"
-                : DateUtils.getRelativeTimeSpanString(p.getLong("time", 0), System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS)
-                + (known ? "에 주차했어요" : " 저장. ▼▲로 알려 주세요"));
+        long now = System.currentTimeMillis(), at = p.getLong("time", 0);
+        String when = now - at < DateUtils.MINUTE_IN_MILLIS ? "방금"
+                : DateUtils.getRelativeTimeSpanString(at, now, DateUtils.MINUTE_IN_MILLIS) + "에";
+        timeText.setText(!has ? "차에서 내리면 저장할게요" : when + (known ? " 주차했어요" : " 저장. ▼▲로 알려 주세요"));
         if (!finding) map.path = Logic.decode(p.getString("path", ""));
         map.invalidate();
         find.setText(finding ? "그만 찾기" : "내 차 찾으러 가기");
